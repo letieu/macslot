@@ -10,7 +10,7 @@ pub const REMAINING: &str = "*";
 
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Config {
-    pub slots: HashMap<u8, Vec<String>>, // 0..=9 -> bundle ids, plus REMAINING
+    pub slots: HashMap<char, Vec<String>>, // keys 0..=5 and a,s,d,f -> bundle ids, plus REMAINING
 }
 
 impl Config {
@@ -37,14 +37,14 @@ impl Config {
         self.slots.values().flatten().map(String::as_str).collect()
     }
 
-    pub fn wants_remaining(&self, slot: u8) -> bool {
+    pub fn wants_remaining(&self, slot: char) -> bool {
         self.slots
             .get(&slot)
             .is_some_and(|ids| ids.iter().any(|id| id == REMAINING))
     }
 
     /// Add the app to the slot, or remove it if it is already there.
-    pub fn toggle(&mut self, slot: u8, bundle_id: &str) {
+    pub fn toggle(&mut self, slot: char, bundle_id: &str) {
         let apps = self.slots.entry(slot).or_default();
         match apps.iter().position(|a| a == bundle_id) {
             Some(i) => {
@@ -60,11 +60,11 @@ impl Config {
     fn example() -> Self {
         let mut slots = HashMap::new();
         slots.insert(
-            8,
+            '8',
             vec!["com.google.Chrome".into(), "com.apple.Safari".into()],
         );
         slots.insert(
-            9,
+            '9',
             vec!["com.apple.Terminal".into(), "com.googlecode.iterm2".into()],
         );
         Self { slots }
@@ -79,25 +79,25 @@ mod tests {
     fn remaining_is_a_slot_entry_like_any_other() {
         use super::REMAINING;
         let mut cfg = Config::default();
-        cfg.toggle(4, REMAINING);
-        assert!(cfg.wants_remaining(4));
-        assert_eq!(cfg.slots[&4], [REMAINING]);
-        cfg.toggle(4, REMAINING);
-        assert!(!cfg.wants_remaining(4));
-        assert!(!cfg.slots.contains_key(&4));
+        cfg.toggle('4', REMAINING);
+        assert!(cfg.wants_remaining('4'));
+        assert_eq!(cfg.slots[&'4'], [REMAINING]);
+        cfg.toggle('4', REMAINING);
+        assert!(!cfg.wants_remaining('4'));
+        assert!(!cfg.slots.contains_key(&'4'));
     }
 
     #[test]
     fn toggle_adds_then_removes_and_drops_empty_slots() {
         let mut cfg = Config::default();
-        cfg.toggle(3, "com.a");
-        cfg.toggle(3, "com.b");
-        assert_eq!(cfg.slots[&3], ["com.a", "com.b"]);
+        cfg.toggle('3', "com.a");
+        cfg.toggle('3', "com.b");
+        assert_eq!(cfg.slots[&'3'], ["com.a", "com.b"]);
 
-        cfg.toggle(3, "com.a");
-        assert_eq!(cfg.slots[&3], ["com.b"]);
+        cfg.toggle('3', "com.a");
+        assert_eq!(cfg.slots[&'3'], ["com.b"]);
 
-        cfg.toggle(3, "com.b");
-        assert!(!cfg.slots.contains_key(&3));
+        cfg.toggle('3', "com.b");
+        assert!(!cfg.slots.contains_key(&'3'));
     }
 }

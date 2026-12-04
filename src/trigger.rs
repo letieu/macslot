@@ -12,7 +12,7 @@ pub enum Outcome {
     Pick(Vec<WinInfo>),
 }
 
-pub fn trigger(slot: u8, cfg: &Config) -> Outcome {
+pub fn trigger(slot: char, cfg: &Config) -> Outcome {
     let running = apps::running_apps();
     let ids = cfg.slots.get(&slot).cloned().unwrap_or_default();
 

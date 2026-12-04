@@ -3,11 +3,11 @@ use crate::macos::windows::WinInfo;
 pub struct PickerState {
     pub wins: Vec<WinInfo>,
     pub selected: usize,
-    pub slot: u8,
+    pub slot: char,
 }
 
 impl PickerState {
-    pub fn new(slot: u8, wins: Vec<WinInfo>, advance: bool) -> Self {
+    pub fn new(slot: char, wins: Vec<WinInfo>, advance: bool) -> Self {
         Self {
             wins,
             slot,

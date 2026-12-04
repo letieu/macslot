@@ -33,6 +33,10 @@ src/config.rs      config file, slots, tests
 src/macos/         AppKit glue: windows, apps, overlay UI, settings, keys
 ```
 
+## TODO
+- map to asdf too. or even dynamic
+- register only the key have in config
+
 ## License
 
 MIT.

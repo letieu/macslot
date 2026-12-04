@@ -19,12 +19,13 @@ use objc2_foundation::{NSArray, NSBundle, NSObject, NSPoint, NSRect, NSSize, NSS
 use crate::{
     config::{self, Config},
     macos::apps,
+    app,
 };
 
 const WIDTH: f64 = 420.0;
 const ROW_H: f64 = 32.0;
 const PAD: f64 = 12.0;
-// ten keys: ⌥0 through ⌥9
+// ten keys: ⌥0 through ⌥5, then ⌥a ⌥s ⌥d ⌥f
 const HEIGHT: f64 = 10.0 * ROW_H + 2.0 * PAD;
 
 pub struct Ivars {
@@ -53,7 +54,10 @@ define_class!(
             let Some(id) = id else {
                 return;
             };
-            self.edit(sender.tag() as u8, &id);
+            let Some(&slot) = app::DIGITS.get(sender.tag() as usize) else {
+                return;
+            };
+            self.edit(slot, &id);
         }
 
         #[unsafe(method(chooseApp:))]
@@ -61,7 +65,9 @@ define_class!(
             let Some(mtm) = MainThreadMarker::new() else {
                 return;
             };
-            let slot = sender.tag() as u8;
+            let Some(&slot) = app::DIGITS.get(sender.tag() as usize) else {
+                return;
+            };
             let panel = NSOpenPanel::openPanel(mtm);
             panel.setCanChooseFiles(true);
             panel.setCanChooseDirectories(false);
@@ -161,7 +167,7 @@ impl Settings {
         ClassType::as_super(ClassType::as_super(self))
     }
 
-    fn edit(&self, slot: u8, bundle_id: &str) {
+    fn edit(&self, slot: char, bundle_id: &str) {
         let mut cfg = self.ivars().cfg.borrow_mut();
         cfg.toggle(slot, bundle_id);
         cfg.save();
@@ -223,8 +229,8 @@ impl Settings {
         let running = apps::running_apps();
         let cfg = self.ivars().cfg.borrow();
 
-        for slot in 0..=9u8 {
-            let own = cfg.slots.get(&slot).cloned().unwrap_or_default();
+        for (i, slot) in app::DIGITS.iter().enumerate() {
+            let own = cfg.slots.get(slot).cloned().unwrap_or_default();
 
             let mut choices: Vec<(String, String)> = running
                 .iter()
@@ -237,7 +243,7 @@ impl Settings {
             }
             choices.sort_by_key(|(_, name)| name.to_lowercase());
 
-            let owns_remaining = cfg.wants_remaining(slot);
+            let owns_remaining = cfg.wants_remaining(*slot);
             let mut names: Vec<String> = own
                 .iter()
                 .filter(|id| *id != config::REMAINING)
@@ -255,7 +261,7 @@ impl Settings {
             let button = NSPopUpButton::initWithFrame_pullsDown(
                 NSPopUpButton::alloc(mtm),
                 NSRect::new(
-                    NSPoint::new(PAD, HEIGHT - PAD - (slot as f64 + 1.0) * ROW_H),
+                    NSPoint::new(PAD, HEIGHT - PAD - (i as f64 + 1.0) * ROW_H),
                     NSSize::new(WIDTH - 2.0 * PAD, ROW_H - 6.0),
                 ),
                 true,
@@ -267,7 +273,7 @@ impl Settings {
             menu.addItem(&NSMenuItem::separatorItem(mtm));
 
             let remaining = self.menu_item(mtm, "Remaining windows", sel!(toggleApp:), "");
-            remaining.setTag(slot as isize);
+            remaining.setTag(i as isize);
             remaining.setState(if owns_remaining {
                 NSControlStateValueOn
             } else {
@@ -281,7 +287,7 @@ impl Settings {
 
             for (id, name) in choices {
                 let item = self.menu_item(mtm, &name, sel!(toggleApp:), "");
-                item.setTag(slot as isize);
+                item.setTag(i as isize);
                 item.setState(if own.contains(&id) {
                     NSControlStateValueOn
                 } else {
@@ -293,7 +299,7 @@ impl Settings {
 
             menu.addItem(&NSMenuItem::separatorItem(mtm));
             let choose = self.menu_item(mtm, "Choose Application…", sel!(chooseApp:), "");
-            choose.setTag(slot as isize);
+            choose.setTag(i as isize);
             menu.addItem(&choose);
 
             root.addSubview(&button);

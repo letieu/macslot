@@ -30,35 +30,42 @@ pub struct App {
     picker: Option<PickerState>,
     ui: Option<PickerUI>,
     last_input: Instant,
-    key_to_slot: HashMap<u32, u8>,
-    focused_slot: Option<u8>,
+    key_to_slot: HashMap<u32, char>,
+    focused_slot: Option<char>,
 }
 
 const PICKER_TIMEOUT: Duration = Duration::from_secs(5);
 
-const DIGITS: [Code; 10] = [
-    Code::Digit0,
-    Code::Digit1,
-    Code::Digit2,
-    Code::Digit3,
-    Code::Digit4,
-    Code::Digit5,
-    Code::Digit6,
-    Code::Digit7,
-    Code::Digit8,
-    Code::Digit9,
-];
+pub const DIGITS: [char; 10] = ['0', '1', '2', '3', '4', '5', 'a', 's', 'd', 'f'];
+
+fn char_to_code(c: char) -> Code {
+    match c {
+        '0' => Code::Digit0,
+        '1' => Code::Digit1,
+        '2' => Code::Digit2,
+        '3' => Code::Digit3,
+        '4' => Code::Digit4,
+        '5' => Code::Digit5,
+        'a' => Code::KeyA,
+        's' => Code::KeyS,
+        'd' => Code::KeyD,
+        'f' => Code::KeyF,
+        _ => panic!("Unsupported key: {c}"),
+    }
+}
 
 impl App {
     pub fn new(cfg: Config, proxy: EventLoopProxy<()>) -> Self {
         let manager = GlobalHotKeyManager::new().unwrap();
-        let mut key_to_slot: HashMap<u32, u8> = HashMap::new();
+        let mut key_to_slot: HashMap<u32, char> = HashMap::new();
 
-        for (i, code) in DIGITS.iter().enumerate() {
-            let hk = HotKey::new(Some(Modifiers::ALT), *code);
+        for char in DIGITS.iter() {
+            let code = char_to_code(*char);
+            let hk = HotKey::new(Some(Modifiers::ALT), code);
+            // let configured = cfg.slots.get(
             match manager.register(hk) {
                 Ok(_) => {
-                    key_to_slot.insert(hk.id(), i as u8);
+                    key_to_slot.insert(hk.id(), *char);
                 }
                 Err(e) => {
                     eprintln!("failed to register key: {}", e);
@@ -90,7 +97,7 @@ impl App {
         }
     }
 
-    fn handle_slot(&mut self, slot: u8) {
+    fn handle_slot(&mut self, slot: char) {
         self.last_input = Instant::now();
 
         let cycle = matches!(&self.picker, Some(p) if p.slot == slot);
