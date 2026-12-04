@@ -1,11 +1,14 @@
 # MacSlot
 
-press `⌥` + 0..9 to jump to an application. Show a window picker if an App have multiple window opened
+press `⌥` + 0..9 to jump to an application. Show a window picker if an App have multiple window opened.
+
+<img width="406" height="173" alt="Screenshot 2026-12-04 at 16 38 29" src="https://github.com/user-attachments/assets/482eef1e-3f0a-4b62-891d-27d35076f0b1" />
 
 ## Requirements
 
 MacSlot needs the **Accessibility** permission (System Settings → Privacy &
 Security → Accessibility) to move and list windows. It asks on first launch.
+
 
 ## Build and run
 
