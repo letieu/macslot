@@ -1,16 +1,34 @@
+mod app;
+mod config;
 mod macos;
+mod picker;
+mod trigger;
+
+use std::time::{Duration, Instant};
+
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+
+use crate::config::Config;
 
 fn main() {
-    println!("Hello, world!");
-    println!("trusted {}", macos::permission::is_trusted());
-    let binnding = macos::apps::running_apps();
-    let first_app = binnding.first();
+    if !macos::permission::is_trusted() {
+        // nothing works without it: ask once, then leave the menu item to retry
+        macos::permission::request_accessibility_permission();
+    }
 
-    let Some(app) = first_app else {
-        println!("app not found");
-        return;
-    };
+    let mut event_loop = EventLoopBuilder::<()>::with_user_event().build();
+    event_loop.set_activation_policy(ActivationPolicy::Accessory);
 
-    println!("first app {:?}", app.name);
-    println!("windows of first app {:?}", macos::windows::window_of(app));
+    let mut app = app::App::new(Config::load(), event_loop.create_proxy());
+
+    event_loop.run(move |_event, _, flow| {
+        app.tick();
+        // the picker waits for the alt key release, which no event tells us about
+        *flow = if app.waiting_for_release() {
+            ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(8))
+        } else {
+            ControlFlow::Wait
+        };
+    })
 }
